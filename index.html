@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Favourite Memories Pinboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background-color: #faf8f5;
+            background-image:
+                radial-gradient(circle, #c9b99a 1px, transparent 1px);
+            background-size: 20px 20px;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .header h1 {
+            font-family: 'Caveat', cursive;
+            font-size: 3.5rem;
+            color: #5c4a3d;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            color: #8b7355;
+            font-size: 1rem;
+        }
+
+        .add-memory-btn {
+            display: block;
+            margin: 0 auto 30px;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #d4a574 0%, #c9956c 100%);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-family: 'Caveat', cursive;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(212, 165, 116, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .add-memory-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(212, 165, 116, 0.5);
+        }
+
+        .pinboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .memory-card {
+            background: white;
+            border-radius: 3px;
+            box-shadow:
+                0 2px 10px rgba(0,0,0,0.1),
+                0 0 0 1px rgba(0,0,0,0.05);
+            padding: 15px;
+            position: relative;
+            transform: rotate(var(--rotation, 0deg));
+            transition: all 0.3s ease;
+        }
+
+        .memory-card::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            border-radius: 50%;
+            box-shadow:
+                0 2px 5px rgba(0,0,0,0.2),
+                inset 0 -2px 3px rgba(0,0,0,0.2);
+        }
+
+        .memory-card:hover {
+            transform: rotate(0deg) scale(1.02);
+            box-shadow:
+                0 8px 25px rgba(0,0,0,0.15),
+                0 0 0 1px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        .memory-image-container {
+            position: relative;
+            width: 100%;
+            padding-top: 75%;
+            overflow: hidden;
+            border-radius: 2px;
+            background: #f5f5f5;
+        }
+
+        .memory-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .memory-date {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            color: #5c4a3d;
+            font-weight: 500;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .memory-caption {
+            margin-top: 15px;
+            font-family: 'Caveat', cursive;
+            font-size: 1.3rem;
+            color: #5c4a3d;
+            text-align: center;
+            min-height: 30px;
+            word-wrap: break-word;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 25px;
+            height: 25px;
+            background: #e74c3c;
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .memory-card:hover .delete-btn {
+            opacity: 1;
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 450px;
+            width: 90%;
+            position: relative;
+        }
+
+        .modal h2 {
+            font-family: 'Caveat', cursive;
+            font-size: 2rem;
+            color: #5c4a3d;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #8b7355;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #5c4a3d;
+            font-weight: 500;
+        }
+
+        .form-group input[type="text"],
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e8e0d5;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #d4a574;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px;
+            border: 2px dashed #d4a574;
+            border-radius: 10px;
+            background: #faf8f5;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-input-wrapper:hover {
+            background: #f5f0e8;
+            border-color: #c9956c;
+        }
+
+        .file-input-wrapper input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-input-wrapper .icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .file-input-wrapper span {
+            color: #8b7355;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 200px;
+            margin-top: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #d4a574 0%, #c9956c 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Caveat', cursive;
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(212, 165, 116, 0.4);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #8b7355;
+        }
+
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-family: 'Caveat', cursive;
+            font-size: 1.5rem;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .pinboard {
+                grid-template-columns: 1fr;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>My Favourite Memories</h1>
+        <p>Pin your precious moments here</p>
+    </header>
+
+    <button class="add-memory-btn" onclick="openModal()">+ Add New Memory</button>
+
+    <div class="pinboard" id="pinboard">
+        <div class="empty-state" id="emptyState">
+            <div class="icon">📌</div>
+            <p>No memories pinned yet. Add your first one!</p>
+        </div>
+    </div>
+
+    <!-- Modal for adding new memory -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnOverlay(event)">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <h2>Pin a New Memory</h2>
+            <form id="memoryForm" onsubmit="addMemory(event)">
+                <div class="form-group">
+                    <label>Choose a Photo</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="photoInput" accept="image/*" onchange="previewFile()" required>
+                        <div class="icon">📷</div>
+                        <span>Click or drag to upload</span>
+                    </div>
+                    <img id="previewImg" class="preview-image" alt="Preview">
+                </div>
+                <div class="form-group">
+                    <label for="caption">Caption</label>
+                    <textarea id="caption" placeholder="Write a caption for this memory..."></textarea>
+                </div>
+                <button type="submit" class="submit-btn">Pin This Memory</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Load memories from localStorage on page load
+        document.addEventListener('DOMContentLoaded', loadMemories);
+
+        function openModal() {
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            document.getElementById('memoryForm').reset();
+            document.getElementById('previewImg').style.display = 'none';
+        }
+
+        function closeModalOnOverlay(event) {
+            if (event.target === document.getElementById('modalOverlay')) {
+                closeModal();
+            }
+        }
+
+        function previewFile() {
+            const fileInput = document.getElementById('photoInput');
+            const preview = document.getElementById('previewImg');
+            const file = fileInput.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function formatDate(date) {
+            const options = {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            };
+            return date.toLocaleDateString('en-US', options);
+        }
+
+        function getRandomRotation() {
+            return (Math.random() - 0.5) * 6; // Random rotation between -3 and 3 degrees
+        }
+
+        function addMemory(event) {
+            event.preventDefault();
+
+            const fileInput = document.getElementById('photoInput');
+            const caption = document.getElementById('caption').value;
+            const file = fileInput.files[0];
+
+            if (!file) {
+                alert('Please select a photo');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const memory = {
+                    id: Date.now(),
+                    image: e.target.result,
+                    caption: caption,
+                    date: formatDate(new Date()),
+                    rotation: getRandomRotation()
+                };
+
+                saveMemory(memory);
+                renderMemory(memory);
+                closeModal();
+                hideEmptyState();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveMemory(memory) {
+            const memories = getMemories();
+            memories.push(memory);
+            localStorage.setItem('favouriteMemories', JSON.stringify(memories));
+        }
+
+        function getMemories() {
+            const memories = localStorage.getItem('favouriteMemories');
+            return memories ? JSON.parse(memories) : [];
+        }
+
+        function loadMemories() {
+            const memories = getMemories();
+            if (memories.length > 0) {
+                hideEmptyState();
+                memories.forEach(memory => renderMemory(memory));
+            }
+        }
+
+        function renderMemory(memory) {
+            const pinboard = document.getElementById('pinboard');
+
+            const card = document.createElement('div');
+            card.className = 'memory-card';
+            card.style.setProperty('--rotation', `${memory.rotation}deg`);
+            card.dataset.id = memory.id;
+
+            card.innerHTML = `
+                <button class="delete-btn" onclick="deleteMemory(${memory.id})">&times;</button>
+                <div class="memory-image-container">
+                    <img src="${memory.image}" alt="Memory" class="memory-image">
+                    <div class="memory-date">${memory.date}</div>
+                </div>
+                <div class="memory-caption">${memory.caption || ''}</div>
+            `;
+
+            pinboard.appendChild(card);
+        }
+
+        function deleteMemory(id) {
+            if (confirm('Are you sure you want to remove this memory?')) {
+                // Remove from DOM
+                const card = document.querySelector(`.memory-card[data-id="${id}"]`);
+                if (card) {
+                    card.remove();
+                }
+
+                // Remove from localStorage
+                let memories = getMemories();
+                memories = memories.filter(m => m.id !== id);
+                localStorage.setItem('favouriteMemories', JSON.stringify(memories));
+
+                // Show empty state if no memories left
+                if (memories.length === 0) {
+                    showEmptyState();
+                }
+            }
+        }
+
+        function hideEmptyState() {
+            const emptyState = document.getElementById('emptyState');
+            if (emptyState) {
+                emptyState.style.display = 'none';
+            }
+        }
+
+        function showEmptyState() {
+            const emptyState = document.getElementById('emptyState');
+            if (emptyState) {
+                emptyState.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
